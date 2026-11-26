@@ -5,9 +5,10 @@ Use this reference for applications using the public `nosmai_effects_sdk` packag
 ## Verified baseline
 
 <!-- BEGIN GENERATED:version-flutter-baseline -->
-Last verified 19 October 2026:
+Last verified 26 November 2026:
 
 - Flutter package: `nosmai_effects_sdk` `2.0.2`
+- Beta: [2.0.3-beta.1](https://github.com/nosmai/nosmai_effects_sdk_flutter/tree/beta/2.0.3-beta.1). Use the official Git dependency with ref `beta/2.0.3-beta.1`. It resolves Android `3.0.8-beta.1` and iOS `3.0.8-beta.1`. For an opt-out, await `NosmaiFlutter.setPerformanceReportingEnabled(false)` before initialization. The stable release above has no public reporting switch.
 - Flutter: 3.29 or later
 - Dart: 3 or later
 - Android: API 24+, physical device using `arm64-v8a` or `armeabi-v7a`

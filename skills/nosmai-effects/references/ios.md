@@ -5,9 +5,10 @@ Use this reference for native iOS projects and for the iOS host side of Flutter 
 ## Verified baseline
 
 <!-- BEGIN GENERATED:version-ios-baseline -->
-Last verified 19 October 2026:
+Last verified 26 November 2026:
 
 - Native SDK: `NosmaiCameraSDK` `3.0.7`
+- Beta: [3.0.8-beta.1](https://github.com/nosmai/nosmai_effects_sdk_ios/releases/tag/v3.0.8-beta.1). For an opt-out, call `NosmaiSDK.setPerformanceReportingEnabled(false)` before initialization. The stable release above has no public reporting switch.
 - Minimum deployment target: iOS 15
 - Runtime target: physical `arm64` iPhone or iPad
 - Distribution: CocoaPods or the verified framework ZIP from the [official iOS release](https://github.com/nosmai/nosmai_effects_sdk_ios/releases/tag/v3.0.7)

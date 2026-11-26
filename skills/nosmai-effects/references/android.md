@@ -5,9 +5,10 @@ Use this reference for native Android projects and when diagnosing the native ho
 ## Verified baseline
 
 <!-- BEGIN GENERATED:version-android-baseline -->
-Last verified 19 October 2026:
+Last verified 26 November 2026:
 
 - Native SDK: `nosmai-sdk-3.0.7.aar`
+- Beta: [3.0.8-beta.1](https://github.com/nosmai/nosmai_effects_sdk_android/releases/tag/v3.0.8-beta.1). For an opt-out, call `NosmaiSDK.setPerformanceReportingEnabled(false)` before initialization. The stable release above has no public reporting switch.
 - Minimum Android API: 24
 - Compile SDK baseline: 35
 - Java bytecode compatibility: Java 11
@@ -91,7 +92,7 @@ The camera source, preview input mode, orientation, and mirroring must agree. Pr
 - On resume, restore the preview/camera session without initializing a competing SDK instance.
 - On final screen destruction, stop processing and release camera surfaces, sessions, devices, and owned worker threads.
 - Persist effect values in application state and reapply them after a new pipeline-ready event.
-- For streaming, publish Nosmai's processed output through the verified bridge; do not open a second camera in the streaming SDK.
+- For a native streaming app, select the provider’s Android guide and follow its capture and processed-frame handoff. Verify the filtered image on a remote participant. [Live streaming integrations](https://nosmai.com/docs/effects/integrations/live-streaming/)
 
 ## Dependency and ABI diagnostics
 

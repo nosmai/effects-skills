@@ -5,7 +5,7 @@ Use this reference for the public `@nosmai/react-native-effects-sdk` package, in
 ## Verified baseline
 
 <!-- BEGIN GENERATED:version-react-native-baseline -->
-Last verified 19 October 2026 from the published npm `2.0.1` artifact:
+Last verified 26 November 2026 from the published npm `2.0.1` artifact:
 
 - Package: `@nosmai/react-native-effects-sdk` `2.0.1`
 - Expo: `>=54.0.0 <55.0.0` with a custom development or EAS build

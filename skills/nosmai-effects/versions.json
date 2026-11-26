@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "last_verified": "2026-10-19",
+  "last_verified": "2026-11-26",
   "platforms": {
     "ios": {
       "package": "NosmaiCameraSDK",
@@ -13,6 +13,10 @@
       "source": {
         "type": "github_release",
         "repository": "nosmai/nosmai_effects_sdk_ios"
+      },
+      "beta": {
+        "version": "3.0.8-beta.1",
+        "tag": "v3.0.8-beta.1"
       }
     },
     "android": {
@@ -29,6 +33,10 @@
       "source": {
         "type": "github_release",
         "repository": "nosmai/nosmai_effects_sdk_android"
+      },
+      "beta": {
+        "version": "3.0.8-beta.1",
+        "tag": "v3.0.8-beta.1"
       }
     },
     "flutter": {
@@ -41,6 +49,13 @@
       "source": {
         "type": "pub",
         "package": "nosmai_effects_sdk"
+      },
+      "beta": {
+        "version": "2.0.3-beta.1",
+        "repository": "nosmai/nosmai_effects_sdk_flutter",
+        "branch": "beta/2.0.3-beta.1",
+        "android_native_version": "3.0.8-beta.1",
+        "ios_native_version": "3.0.8-beta.1"
       }
     },
     "react_native": {
@@ -68,16 +83,11 @@
     },
     "web": {
       "package": "@nosmai/web-sdk",
-      "version": "0.2.0",
-      "status": "developer preview",
-      "archive": "nosmai-web-sdk-{version}.tgz",
-      "node_ranges": [
-        ">=20.19",
-        ">=22.12"
-      ],
+      "version": "1.0.0",
+      "node_minimum": "18",
       "source": {
-        "type": "manual",
-        "reason": "Authorized preview archive is not published to a public registry."
+        "type": "npm",
+        "package": "@nosmai/web-sdk"
       }
     }
   }

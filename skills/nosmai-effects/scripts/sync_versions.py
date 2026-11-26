@@ -11,6 +11,7 @@ import re
 import sys
 import tarfile
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import date
 from pathlib import Path
@@ -65,7 +66,10 @@ def generated_sections(data: dict[str, Any]) -> dict[Path, dict[str, str]]:
     web = p["web"]
 
     android_artifact = android["artifact"].format(version=android["version"])
-    web_archive = web["archive"].format(version=web["version"])
+    ios_beta = ios["beta"]
+    android_beta = android["beta"]
+    flutter_beta = flutter["beta"]
+    flutter_beta_url = f"https://github.com/{flutter_beta['repository']}/tree/{flutter_beta['branch']}"
     android_abis = code_list(android["abis"])
     rn_abis = code_list(rn["android_abis"])
 
@@ -73,18 +77,19 @@ def generated_sections(data: dict[str, Any]) -> dict[Path, dict[str, str]]:
         REPO_ROOT / "README.md": {
             "version-readme": f"""The platform references were last verified on {verified}. The generated snapshot below comes from [`skills/nosmai-effects/versions.json`](skills/nosmai-effects/versions.json):
 
-| Platform | Verified public release |
-| --- | --- |
-| iOS | `{ios['package']}` `{ios['version']}` |
-| Android | `{android_artifact}` |
-| Flutter | `{flutter['package']}` `{flutter['version']}` |
-| React Native | `{rn['package']}` `{rn['version']}` |
-| Web | `{web['version']}` {web['status']}, authorized archive |""",
+| Platform | Stable | Verified beta |
+| --- | --- | --- |
+| iOS | `{ios['package']}` `{ios['version']}` | [{ios_beta['version']}](https://github.com/{ios['source']['repository']}/releases/tag/{ios_beta['tag']}) |
+| Android | `{android_artifact}` | [{android_beta['version']}](https://github.com/{android['source']['repository']}/releases/tag/{android_beta['tag']}) |
+| Flutter | `{flutter['package']}` `{flutter['version']}` | [{flutter_beta['version']}]({flutter_beta_url}) (Git dependency) |
+| React Native | `{rn['package']}` `{rn['version']}` | — |
+| Web | `{web['package']}@{web['version']}` on npm | — |""",
         },
         SKILL_ROOT / "references/ios.md": {
             "version-ios-baseline": f"""Last verified {verified}:
 
 - Native SDK: `{ios['package']}` `{ios['version']}`
+- Beta: [{ios_beta['version']}](https://github.com/{ios['source']['repository']}/releases/tag/{ios_beta['tag']}). For an opt-out, call `NosmaiSDK.setPerformanceReportingEnabled(false)` before initialization. The stable release above has no public reporting switch.
 - Minimum deployment target: iOS {ios['minimum_ios']}
 - Runtime target: physical {code_list(ios['architectures'])} iPhone or iPad
 - Distribution: CocoaPods or the verified framework ZIP from the [official iOS release](https://github.com/{ios['source']['repository']}/releases/tag/{ios['release_tag']})
@@ -106,6 +111,7 @@ Run `pod install --repo-update` and open the generated `.xcworkspace`. Do not al
             "version-android-baseline": f"""Last verified {verified}:
 
 - Native SDK: `{android_artifact}`
+- Beta: [{android_beta['version']}](https://github.com/{android['source']['repository']}/releases/tag/{android_beta['tag']}). For an opt-out, call `NosmaiSDK.setPerformanceReportingEnabled(false)` before initialization. The stable release above has no public reporting switch.
 - Minimum Android API: {android['minimum_api']}
 - Compile SDK baseline: {android['compile_sdk']}
 - Java bytecode compatibility: Java {android['java']}
@@ -148,6 +154,7 @@ This manual AAR step is for a native Android integration. A wrapper may resolve 
             "version-flutter-baseline": f"""Last verified {verified}:
 
 - Flutter package: `{flutter['package']}` `{flutter['version']}`
+- Beta: [{flutter_beta['version']}]({flutter_beta_url}). Use the official Git dependency with ref `{flutter_beta['branch']}`. It resolves Android `{flutter_beta['android_native_version']}` and iOS `{flutter_beta['ios_native_version']}`. For an opt-out, await `NosmaiFlutter.setPerformanceReportingEnabled(false)` before initialization. The stable release above has no public reporting switch.
 - Flutter: {flutter['minimum_flutter']} or later
 - Dart: {flutter['minimum_dart']} or later
 - Android: API {android['minimum_api']}+, physical device using {code_list(android['abis'], conjunction=' or ')}
@@ -193,21 +200,16 @@ The iOS podspec resolves its compatible `{ios['package']}`; run CocoaPods from t
         SKILL_ROOT / "references/web.md": {
             "version-web-baseline": f"""Last verified {verified}:
 
-- Web SDK: `{web['version']}` {web['status']}
-- Distribution: authorized `{web_archive}` archive
-- Package import: `{web['package']}`
-- Runtime: a modern browser in HTTPS or on `localhost`
-- Required browser capabilities: camera access, WebGL2, WebAssembly, and Web Crypto
-- Toolchain: Node.js {web['node_ranges'][0].removeprefix('>=')}+ or {web['node_ranges'][1].removeprefix('>=')}+ and an ESM-capable bundler
-
-The Web preview is not a public npm release. Do not replace the authorized archive with an unverified package that happens to use the same import name.""",
-            "version-web-install": f"""Store the authorized archive in a private application-owned location and install it as a file dependency:
+- Public npm package: `{web['package']}@{web['version']}`
+- Build tools: Node.js {web['node_minimum']} or later, subject to your bundler’s minimum
+- Browser runtime: camera access, WebGL2, WebAssembly SIMD and Web Crypto on HTTPS or localhost""",
+            "version-web-install": f"""Install the public package and commit the resulting lockfile.
 
 ```sh
-npm install ./vendor/{web_archive}
+npm install {web['package']}@{web['version']}
 ```
 
-Do not commit the archive, licensed effect packages, or a complete licence key to a public repository. Ensure the lockfile resolves the expected local archive.""",
+Copy `engine/`, `engine-baseline/` and `models/` from this same package into a publicly served directory. Pass its URL as `assetBase`. The [Web installation guide](https://nosmai.com/docs/effects/installation/web/) includes a build-time copy script.""",
         },
     }
 
@@ -474,6 +476,41 @@ def verify_react_native_artifact(
     return errors
 
 
+def verify_beta(platform: str, details: dict[str, Any]) -> list[str]:
+    beta = details["beta"]
+    version = beta["version"]
+    if platform in ("ios", "android"):
+        repo = details["source"]["repository"]
+        release = request_json(f"https://api.github.com/repos/{repo}/releases/tags/{beta['tag']}")
+        if release["tag_name"].removeprefix("v") != version or not release["prerelease"] or release["draft"]:
+            return [f"{platform}: {version} does not match a published GitHub prerelease"]
+        return []
+
+    if platform != "flutter":
+        raise ValueError(f"Unsupported beta source for {platform}")
+    repo = beta["repository"]
+    branch = urllib.parse.quote(beta["branch"], safe="")
+    commit = request_json(f"https://api.github.com/repos/{repo}/branches/{branch}")["commit"]["sha"]
+    base = f"https://raw.githubusercontent.com/{repo}/{commit}/"
+    pubspec = request_bytes(base + "pubspec.yaml").decode()
+    gradle = request_bytes(base + "android/build.gradle").decode()
+    podspec = request_bytes(base + "ios/nosmai_effects_sdk.podspec").decode()
+    errors = require_pattern("flutter beta", "package version", pubspec, r"^version:\s*(\S+)", version)
+    errors += require_pattern(
+        "flutter beta", "Android native version", gradle,
+        r"""^\s*def\s+nosmaiSdkVersion\s*=\s*['"]([^'"]+)['"]""",
+        beta["android_native_version"],
+    )
+    errors += require_pattern(
+        "flutter beta", "iOS native version", podspec,
+        r"""^\s*native_version\s*=\s*['"]([^'"]+)['"]""",
+        beta["ios_native_version"],
+    )
+    if not re.search(r"""s\.dependency\s+['"]NosmaiCameraSDK['"],\s*native_version\b""", podspec):
+        errors.append("flutter beta: verify the podspec's NosmaiCameraSDK dependency")
+    return errors
+
+
 def verify_public_versions(data: dict[str, Any]) -> list[str]:
     mismatches: list[str] = []
     platforms = data["platforms"]
@@ -485,6 +522,11 @@ def verify_public_versions(data: dict[str, Any]) -> list[str]:
             continue
 
         try:
+            if "beta" in details:
+                beta_errors = verify_beta(platform, details)
+                mismatches.extend(beta_errors)
+                if not beta_errors:
+                    print(f"OK   {platform} beta: {details['beta']['version']}")
             if source_type == "github_release":
                 payload = request_json(
                     f"https://api.github.com/repos/{source['repository']}/releases/latest"
